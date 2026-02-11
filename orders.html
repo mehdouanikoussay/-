@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="customer-portal">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-list"></i> My Orders</h1>
+        <div class="page-actions">
+            <a href="{{ url_for('customer.browse_products') }}" class="btn btn-primary">
+                <i class="fas fa-store"></i> Shop More
+            </a>
+        </div>
+    </div>
+    
+    {% if orders %}
+    <div class="orders-grid">
+        {% for order in orders %}
+        <div class="order-card">
+            <div class="order-header">
+                <div>
+                    <h3>Order #{{ order.id }}</h3>
+                    <p class="order-date">{{ order.date }}</p>
+                </div>
+                <span class="badge badge-{{ 'success' if order.payment_status == 'paid' else 'warning' }}">
+                    {{ order.payment_status|title }}
+                </span>
+            </div>
+            <div class="order-body">
+                <div class="order-info">
+                    <span><i class="fas fa-box"></i> {{ order.item_count }} items</span>
+                    <span><i class="fas fa-money-bill"></i> {{ order.grand_total | format_currency }}</span>
+                </div>
+            </div>
+            <div class="order-footer">
+                <a href="{{ url_for('customer.order_confirmation', order_id=order.id) }}" class="btn btn-outline btn-sm">
+                    <i class="fas fa-eye"></i> View Details
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>No orders yet</h3>
+        <p>Place your first order today!</p>
+        <a href="{{ url_for('customer.browse_products') }}" class="btn btn-primary">
+            <i class="fas fa-store"></i> Start Shopping
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

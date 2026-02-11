@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="customer-portal">
+    <!-- Shop Header -->
+    <div class="shop-header">
+        <h1><i class="fas fa-store"></i> Our Bakery</h1>
+        <p>Fresh baked goods delivered to your door</p>
+    </div>
+    
+    <!-- Filters -->
+    <div class="shop-filters">
+        <form method="GET" action="{{ url_for('customer.browse_products') }}" class="filter-form">
+            <div class="filter-row">
+                <div class="filter-group search-group">
+                    <input type="text" name="search" value="{{ filters.search }}" placeholder="Search products...">
+                    <button type="submit"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="filter-group">
+                    <select name="category" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>
+                            {{ cat|title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if session.user_id and session.role == 'customer' %}
+                <a href="{{ url_for('customer.view_cart') }}" class="cart-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Cart</span>
+                    {% if cart_count > 0 %}
+                    <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Products Grid -->
+    <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card">
+            <div class="product-image">
+                {% if product.image_path %}
+                <img src="{{ url_for('static', filename='images/' + product.image_path) }}" 
+                     alt="{{ product.name }}"
+                     onerror="this.src='{{ url_for('static', filename='images/default_product.jpg') }}'">
+                {% else %}
+                <div class="product-placeholder">
+                    <i class="fas fa-bread-slice"></i>
+                </div>
+                {% endif %}
+                <span class="product-category">{{ product.category|title }}</span>
+            </div>
+            <div class="product-info">
+                <h3>{{ product.name }}</h3>
+                <p class="product-description">{{ product.description or 'Fresh baked with love' }}</p>
+                <div class="product-meta">
+                    <span class="product-price">{{ product.price | format_currency }}</span>
+                    <span class="product-stock {% if product.stock < 10 %}low{% endif %}">
+                        {% if product.stock > 0 %}
+                        <i class="fas fa-check-circle"></i> {{ product.stock }} in stock
+                        {% else %}
+                        <i class="fas fa-times-circle"></i> Out of stock
+                        {% endif %}
+                    </span>
+                </div>
+                {% if session.user_id and session.role == 'customer' %}
+                <form class="add-to-cart-form" onsubmit="return addToCart(event, {{ product.id }})">
+                    <div class="qty-selector">
+                        <button type="button" onclick="changeQty(this, -1)">-</button>
+                        <input type="number" name="qty" value="1" min="1" max="{{ product.stock }}">
+                        <button type="button" onclick="changeQty(this, 1)">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-add-cart" {% if product.stock == 0 %}disabled{% endif %}>
+                        <i class="fas fa-cart-plus"></i> Add to Cart
+                    </button>
+                </form>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-block">
+                    <i class="fas fa-sign-in-alt"></i> Login to Order
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <h3>No products found</h3>
+            <p>Try adjusting your filters or search terms</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function changeQty(btn, delta) {
+    const input = btn.parentElement.querySelector('input');
+    let value = parseInt(input.value) + delta;
+    const max = parseInt(input.max);
+    const min = parseInt(input.min);
+    
+    if (value < min) value = min;
+    if (value > max) value = max;
+    
+    input.value = value;
+}
+
+function addToCart(event, productId) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const qty = form.querySelector('input[name="qty"]').value;
+    
+    fetch('{{ url_for('customer.add_to_cart') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `product_id=${productId}&qty=${qty}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update cart badge
+            const cartBadge = document.querySelector('.cart-badge');
+            if (cartBadge) {
+                cartBadge.textContent = data.cart_count;
+            } else {
+                const cartBtn = document.querySelector('.cart-btn');
+                if (cartBtn) {
+                    const badge = document.createElement('span');
+                    badge.className = 'cart-badge';
+                    badge.textContent = data.cart_count;
+                    cartBtn.appendChild(badge);
+                }
+            }
+            
+            // Show success message
+            showNotification(data.message, 'success');
+            
+            // Reset quantity
+            form.querySelector('input[name="qty"]').value = 1;
+        } else {
+            showNotification(data.message, 'error');
+        }
+    })
+    .catch(error => {
+        showNotification('Error adding to cart', 'error');
+    });
+    
+    return false;
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()">&times;</button>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

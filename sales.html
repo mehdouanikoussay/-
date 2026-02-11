@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Sales - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-cash-register"></i> Sales Management</h1>
+        <div class="page-actions">
+            <a href="{{ url_for('sales.new_sale') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Sale
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="filter-card">
+        <form method="GET" action="{{ url_for('sales.view_sales') }}" class="filter-form">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label>From Date</label>
+                    <input type="date" name="date_from" value="{{ filters.date_from }}">
+                </div>
+                <div class="filter-group">
+                    <label>To Date</label>
+                    <input type="date" name="date_to" value="{{ filters.date_to }}">
+                </div>
+                <div class="filter-group">
+                    <label>Customer</label>
+                    <select name="customer_id">
+                        <option value="">All Customers</option>
+                        {% for customer in customers %}
+                        <option value="{{ customer.id }}" {% if filters.customer_id == customer.id|string %}selected{% endif %}>
+                            {{ customer.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Payment Status</label>
+                    <select name="payment_status">
+                        <option value="">All</option>
+                        <option value="paid" {% if filters.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                        <option value="partial" {% if filters.payment_status == 'partial' %}selected{% endif %}>Partial</option>
+                        <option value="pending" {% if filters.payment_status == 'pending' %}selected{% endif %}>Pending</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                    <a href="{{ url_for('sales.view_sales') }}" class="btn btn-outline">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Sales Table -->
+    <div class="data-card">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> Sales Invoices</h3>
+            <span class="badge badge-info">{{ sales|length }} records</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Tax</th>
+                        <th>Grand Total</th>
+                        <th>Payment</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                    <tr>
+                        <td><strong>#{{ sale.id }}</strong></td>
+                        <td>{{ sale.date }}</td>
+                        <td>{{ sale.customer_name or 'Walk-in' }}</td>
+                        <td>{{ sale.total | format_currency }}</td>
+                        <td>{{ sale.tax | format_currency }}</td>
+                        <td><strong>{{ sale.grand_total | format_currency }}</strong></td>
+                        <td>
+                            <span class="badge badge-{{ 'success' if sale.payment_status == 'paid' else 'warning' if sale.payment_status == 'partial' else 'danger' }}">
+                                {{ sale.payment_status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('sales.sale_detail', sale_id=sale.id) }}" class="btn btn-sm btn-info" title="View">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">
+                            <i class="fas fa-inbox"></i> No sales found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+        <div class="summary-card">
+            <h4>Total Sales</h4>
+            <p class="amount">{{ sales|sum(attribute='grand_total') | format_currency }}</p>
+        </div>
+        <div class="summary-card">
+            <h4>Paid</h4>
+            <p class="amount text-success">
+                {{ sales|selectattr('payment_status', 'equalto', 'paid')|sum(attribute='grand_total') | format_currency }}
+            </p>
+        </div>
+        <div class="summary-card">
+            <h4>Pending</h4>
+            <p class="amount text-warning">
+                {{ sales|selectattr('payment_status', 'equalto', 'pending')|sum(attribute='grand_total') | format_currency }}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

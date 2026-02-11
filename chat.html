@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat Support - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <!-- Chat Header -->
+    <div class="chat-header">
+        <div class="chat-avatar">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div class="chat-info">
+            <h2>Bakery Bot</h2>
+            <p><span class="status-dot online"></span> Online</p>
+        </div>
+    </div>
+    
+    <!-- Chat Messages -->
+    <div class="chat-messages" id="chatMessages">
+        <div class="message bot-message">
+            <div class="message-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="message-content">
+                <p>Hello! Welcome to our bakery! 🥖</p>
+                <p>I'm here to help you with:</p>
+                <ul>
+                    <li>🍞 Product information</li>
+                    <li>💰 Prices and availability</li>
+                    <li>🕕 Opening hours</li>
+                    <li>🚚 Delivery options</li>
+                    <li>📞 Contact details</li>
+                </ul>
+                <p>What can I help you with today?</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Suggestions -->
+    <div class="chat-suggestions">
+        <button onclick="sendQuickMessage('What are your hours?')">Hours</button>
+        <button onclick="sendQuickMessage('What products do you have?')">Products</button>
+        <button onclick="sendQuickMessage('How much is delivery?')">Delivery</button>
+        <button onclick="sendQuickMessage('Do you have cakes?')">Cakes</button>
+        <button onclick="sendQuickMessage('Contact info')">Contact</button>
+    </div>
+    
+    <!-- Chat Input -->
+    <div class="chat-input-area">
+        <form id="chatForm" onsubmit="return sendMessage(event)">
+            <input type="text" 
+                   id="messageInput" 
+                   placeholder="Type your message..." 
+                   autocomplete="off"
+                   required>
+            <button type="submit" class="btn-send">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+<script>
+// Override the addMessage function to use our API
+async function getBotResponse(message) {
+    try {
+        const response = await fetch('{{ url_for('customer.chat_api') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: message })
+        });
+        
+        const data = await response.json();
+        return data.response;
+    } catch (error) {
+        console.error('Error:', error);
+        return "Sorry, I'm having trouble connecting. Please try again later.";
+    }
+}
+
+async function sendMessage(event) {
+    event.preventDefault();
+    
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (!message) return false;
+    
+    // Add user message
+    addMessage(message, 'user');
+    input.value = '';
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    // Get bot response
+    const response = await getBotResponse(message);
+    
+    // Remove typing indicator and add bot response
+    hideTypingIndicator();
+    addMessage(response, 'bot');
+    
+    return false;
+}
+
+function sendQuickMessage(message) {
+    const input = document.getElementById('messageInput');
+    input.value = message;
+    document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+}
+
+function showTypingIndicator() {
+    const messagesContainer = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message bot-message typing-indicator-container';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = `
+        <div class="message-avatar">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div class="message-content">
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    `;
+    messagesContainer.appendChild(typingDiv);
+    scrollToBottom();
+}
+
+function hideTypingIndicator() {
+    const indicator = document.getElementById('typingIndicator');
+    if (indicator) {
+        indicator.remove();
+    }
+}
+
+function addMessage(text, sender) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}-message`;
+    
+    const avatar = sender === 'bot' ? '<i class="fas fa-robot"></i>' : '<i class="fas fa-user"></i>';
+    
+    // Convert newlines to <br> and URLs to links
+    const formattedText = text
+        .replace(/\n/g, '<br>')
+        .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>');
+    
+    messageDiv.innerHTML = `
+        <div class="message-avatar">
+            ${avatar}
+        </div>
+        <div class="message-content">
+            <p>${formattedText}</p>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(messageDiv);
+    scrollToBottom();
+}
+
+function scrollToBottom() {
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Scroll to bottom on page load
+document.addEventListener('DOMContentLoaded', scrollToBottom);
+</script>
+{% endblock %}

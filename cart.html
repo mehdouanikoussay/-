@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Shopping Cart - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="customer-portal">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-shopping-cart"></i> Shopping Cart</h1>
+        <div class="page-actions">
+            <a href="{{ url_for('customer.browse_products') }}" class="btn btn-outline">
+                <i class="fas fa-arrow-left"></i> Continue Shopping
+            </a>
+        </div>
+    </div>
+    
+    {% if cart_items %}
+    <div class="cart-grid">
+        <!-- Cart Items -->
+        <div class="cart-items">
+            {% for item in cart_items %}
+            <div class="cart-item">
+                <div class="item-image">
+                    {% if item.image_path %}
+                    <img src="{{ url_for('static', filename='images/' + item.image_path) }}" alt="{{ item.name }}">
+                    {% else %}
+                    <div class="item-placeholder">
+                        <i class="fas fa-bread-slice"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="item-details">
+                    <h3>{{ item.name }}</h3>
+                    <p class="item-description">{{ item.description or '' }}</p>
+                    <p class="item-price">{{ item.price | format_currency }}</p>
+                </div>
+                <div class="item-actions">
+                    <form method="POST" action="{{ url_for('customer.update_cart') }}" class="qty-form">
+                        <input type="hidden" name="cart_id" value="{{ item.id }}">
+                        <div class="qty-selector">
+                            <button type="button" onclick="updateQty(this, -1)">-</button>
+                            <input type="number" name="qty" value="{{ item.qty }}" min="1">
+                            <button type="button" onclick="updateQty(this, 1)">+</button>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline">
+                            <i class="fas fa-sync"></i>
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('customer.remove_from_cart', cart_id=item.id) }}">
+                        <button type="submit" class="btn btn-sm btn-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+                <div class="item-total">
+                    <strong>{{ (item.price * item.qty) | format_currency }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Cart Summary -->
+        <div class="cart-summary">
+            <h3>Order Summary</h3>
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span>{{ subtotal | format_currency }}</span>
+            </div>
+            <div class="summary-row">
+                <span>Tax (8%)</span>
+                <span>{{ tax | format_currency }}</span>
+            </div>
+            <div class="summary-row total">
+                <span>Total</span>
+                <span>{{ total | format_currency }}</span>
+            </div>
+            
+            <form method="POST" action="{{ url_for('customer.place_order') }}">
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select name="payment_method" class="form-control" required>
+                        <option value="cash">Cash on Delivery</option>
+                        <option value="credit_card">Credit Card</option>
+                        <option value="debit_card">Debit Card</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" class="form-control" rows="2" placeholder="Any special instructions..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-success btn-block btn-lg">
+                    <i class="fas fa-check"></i> Place Order
+                </button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-shopping-cart"></i>
+        <h3>Your cart is empty</h3>
+        <p>Browse our products and add items to your cart</p>
+        <a href="{{ url_for('customer.browse_products') }}" class="btn btn-primary">
+            <i class="fas fa-store"></i> Start Shopping
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateQty(btn, delta) {
+    const input = btn.parentElement.querySelector('input');
+    let value = parseInt(input.value) + delta;
+    if (value < 1) value = 1;
+    input.value = value;
+}
+</script>
+{% endblock %}

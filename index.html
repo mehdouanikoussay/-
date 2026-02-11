@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+        <p>Welcome back, {{ session.username }}!</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card stat-primary">
+            <div class="stat-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.today_sales | format_currency }}</h3>
+                <p>Today's Sales</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-success">
+            <div class="stat-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.month_sales | format_currency }}</h3>
+                <p>This Month</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-warning">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.low_stock }}</h3>
+                <p>Low Stock Items</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-info">
+            <div class="stat-icon">
+                <i class="fas fa-box"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.total_products }}</h3>
+                <p>Products</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-secondary">
+            <div class="stat-icon">
+                <i class="fas fa-industry"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.pending_orders }}</h3>
+                <p>Pending Production</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-dark">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.total_customers }}</h3>
+                <p>Customers</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Dashboard Grid -->
+    <div class="dashboard-grid">
+        <!-- Recent Sales -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-receipt"></i> Recent Sales</h3>
+                <a href="{{ url_for('sales.view_sales') }}" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_sales %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sale in recent_sales %}
+                            <tr>
+                                <td>#{{ sale.id }}</td>
+                                <td>{{ sale.customer_name or 'Walk-in' }}</td>
+                                <td>{{ sale.grand_total | format_currency }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'success' if sale.payment_status == 'paid' else 'warning' }}">
+                                        {{ sale.payment_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">No recent sales</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Low Stock Alert -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-bell"></i> Low Stock Alert</h3>
+                <a href="{{ url_for('inventory.view_inventory') }}?low_stock=1" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="card-body">
+                {% if low_stock_items %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Current</th>
+                                <th>Min</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in low_stock_items %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td class="text-danger">{{ item.quantity }} {{ item.unit }}</td>
+                                <td>{{ item.min_stock }} {{ item.unit }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-success"><i class="fas fa-check-circle"></i> All stock levels are good!</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Pending Production -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-clock"></i> Pending Production</h3>
+                <a href="{{ url_for('production.view_production') }}" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="card-body">
+                {% if pending_production %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Qty</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in pending_production %}
+                            <tr>
+                                <td>{{ order.product_name }}</td>
+                                <td>{{ order.planned_qty }}</td>
+                                <td>{{ order.date }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">No pending production orders</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Top Products -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-star"></i> Top Selling Products</h3>
+            </div>
+            <div class="card-body">
+                {% if top_products %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Qty</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_products %}
+                            <tr>
+                                <td>{{ product.name }}</td>
+                                <td>{{ product.total_qty }}</td>
+                                <td>{{ product.total_revenue | format_currency }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">No sales data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+        <div class="actions-grid">
+            <a href="{{ url_for('sales.new_sale') }}" class="action-card">
+                <i class="fas fa-plus-circle"></i>
+                <span>New Sale</span>
+            </a>
+            <a href="{{ url_for('purchases.new_purchase_order') }}" class="action-card">
+                <i class="fas fa-shopping-cart"></i>
+                <span>New Purchase</span>
+            </a>
+            <a href="{{ url_for('production.new_production_order') }}" class="action-card">
+                <i class="fas fa-industry"></i>
+                <span>New Production</span>
+            </a>
+            <a href="{{ url_for('inventory.view_inventory') }}" class="action-card">
+                <i class="fas fa-boxes"></i>
+                <span>Inventory</span>
+            </a>
+            <a href="{{ url_for('sales.customer_balance') }}" class="action-card">
+                <i class="fas fa-users"></i>
+                <span>Customers</span>
+            </a>
+            <a href="{{ url_for('purchases.view_suppliers') }}" class="action-card">
+                <i class="fas fa-truck"></i>
+                <span>Suppliers</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

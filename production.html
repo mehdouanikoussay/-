@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Production - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-industry"></i> Production Management</h1>
+        <div class="page-actions">
+            <a href="{{ url_for('production.new_production_order') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Order
+            </a>
+            <a href="{{ url_for('production.view_recipes') }}" class="btn btn-outline">
+                <i class="fas fa-book"></i> Recipes
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="filter-card">
+        <form method="GET" action="{{ url_for('production.view_production') }}" class="filter-form">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label>From Date</label>
+                    <input type="date" name="date_from" value="{{ filters.date_from }}">
+                </div>
+                <div class="filter-group">
+                    <label>To Date</label>
+                    <input type="date" name="date_to" value="{{ filters.date_to }}">
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="">All</option>
+                        <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="in_progress" {% if filters.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                        <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                    <a href="{{ url_for('production.view_production') }}" class="btn btn-outline">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Production Orders Table -->
+    <div class="data-card">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> Production Orders</h3>
+            <span class="badge badge-info">{{ orders|length }} records</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Order #</th>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th>Planned Qty</th>
+                        <th>Actual Qty</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><strong>#{{ order.id }}</strong></td>
+                        <td>{{ order.date }}</td>
+                        <td>{{ order.product_name }}</td>
+                        <td>{{ order.planned_qty }}</td>
+                        <td>{{ order.actual_qty or '-' }}</td>
+                        <td>
+                            <span class="badge badge-{{ 'success' if order.status == 'completed' else 'warning' if order.status == 'pending' else 'info' }}">
+                                {{ order.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if order.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('production.complete_production', order_id=order.id) }}" style="display: inline;">
+                                <input type="hidden" name="actual_qty" value="{{ order.planned_qty }}">
+                                <button type="submit" class="btn btn-sm btn-success" title="Complete">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">
+                            <i class="fas fa-inbox"></i> No production orders found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
